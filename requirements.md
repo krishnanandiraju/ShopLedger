@@ -33,8 +33,6 @@ ShopLedger is an internal point-of-sale, inventory, and Khata ledger for a retai
 
 | Requirement | Current behavior observed in code |
 | --- | --- |
-| INV-01 | Checkout rejects a quantity equal to available sellable stock. It checks duplicate product lines separately, so their combined quantity can oversell stock. Confirm the intended stock buffer and validate the combined quantity per product. |
-| ORD-02 | Cancellation looks for `productId` and reduces reserved units, while checkout saves `id` and deducts physical stock. Cancelling a newly created order does not restore the stock deducted by checkout. |
 | POS-02, POS-03 | The preview accepts fractional quantities and skips unknown products, while checkout parses quantities as integers, substitutes 1 for invalid or nonpositive values, and rejects unknown products. The API does not enforce the UI's payment mode or status options. |
 | KH-02 | The code does not define an overpayment policy. Existing corrupted historical totals require separate, verified data repair. |
 | AUD-01 | Export uses a hardcoded key passed in the query string. Other routes have no application-level authentication or access controls. |

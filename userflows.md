@@ -23,8 +23,7 @@ Each row defines a use case. The happy path covers the normal completion, the po
 
 ## Known Gaps Covered by the Suite
 
-- GAP-1: Cancelling a sale should restore its physical stock. Currently it does not.
-GAP-1 remains a TODO. Ticket 2 adds passing regression cases for numeric-string settlements, invalid payment amounts, and chronological order filters across month and year boundaries. Other known limitations are listed in `requirements.md`.
+Ticket 2 covers numeric-string settlements, invalid payment amounts, and chronological order filters. Ticket 3 covers selling the last available unit, rejecting duplicate lines that exceed stock, and restoring stock exactly once on pending-order cancellation. Other known limitations are listed in `requirements.md`.
 
 ## Running the Suite
 
