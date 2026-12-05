@@ -24,10 +24,7 @@ Each row defines a use case. The happy path covers the normal completion, the po
 ## Known Gaps Covered by the Suite
 
 - GAP-1: Cancelling a sale should restore its physical stock. Currently it does not.
-- GAP-2: The settlement form sends a numeric string. The ledger should subtract its numeric value from the balance. Currently it can concatenate values.
-- GAP-3: Date filters should include orders chronologically across month boundaries. Currently they compare day-first strings.
-
-These tests are marked TODO so the rest of the suite can serve as a regression gate. Other known limitations are listed in `requirements.md`.
+GAP-1 remains a TODO. Ticket 2 adds passing regression cases for numeric-string settlements, invalid payment amounts, and chronological order filters across month and year boundaries. Other known limitations are listed in `requirements.md`.
 
 ## Running the Suite
 
