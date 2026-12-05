@@ -300,9 +300,28 @@ test("UF-14 negative: Reject missing and incorrect keys", async () => {
   await req('/api/admin/export?key=wrong',403);
 });
 
-test('GAP-1: cancellation restores physical stock', { todo: 'Inventory release changes reserved units' }, async () => {
-  await cancel((await sale()).id);
+test('Ticket 3: the last sellable unit can be sold without consuming reservations', async () => {
+  const db = fixture();
+  db.products[0].stock = 4;
+  db.products[0].reserved = 3;
+  fs.writeFileSync(dbFile, JSON.stringify(db));
+  await sale({ items: [{ id: 1, qty: 1 }] });
+  const [product] = await get('/api/products');
+  assert.deepEqual([product.stock, product.reserved, product.sellable], [3, 3, 0]);
+});
+
+test('Ticket 3: duplicate lines cannot exceed combined sellable stock', async () => {
+  await req('/api/orders', 409, { items: [{ id: 1, qty: 10 }, { id: 1, qty: 9 }] });
   assert.equal((await get('/api/products'))[0].stock, 20);
+});
+
+test('Ticket 3: cancelling a pending order restores all physical stock exactly once', async () => {
+  const order = await sale({ status: 'pending', items: [{ id: 1, qty: 2 }, { id: 2, qty: 1 }] });
+  assert.deepEqual((await get('/api/products')).map(p => p.stock), [18, 3, 0]);
+  assert.equal((await cancel(order.id)).status, 'cancelled');
+  await req('/api/orders/' + order.id + '/cancel', 400, {});
+  const products = await get('/api/products');
+  assert.deepEqual(products.map(p => [p.stock, p.reserved]), [[20, 2], [4, 0], [0, 0]]);
 });
 
 test('Ticket 1: invoice and GST audit agree with checkout for reported pricing patterns', async () => {
