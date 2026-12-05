@@ -221,6 +221,9 @@ test("UF-10 happy: Open an HTML invoice with a print control", async () => {
 
 test("UF-10 positive: Show a reconciliation notice when totals differ", async () => {
   const o=await sale();
+  const db = JSON.parse(fs.readFileSync(dbFile, 'utf8'));
+  db.orders[0].total += 1;
+  fs.writeFileSync(dbFile, JSON.stringify(db));
   assert.match(await (await fetch(base+'/orders/'+o.id+'/invoice')).text(),/Reconciliation Notice/);
 });
 
@@ -231,9 +234,9 @@ test("UF-10 negative: Missing invoice returns 404", async () => {
 test("UF-11 happy: Report ledger and invoice totals for a sale", async () => {
   const o=await sale();
   const r=await get('/api/reports/gst-reconciliation');
-  assert.equal(r.mismatchCount,1);
+  assert.equal(r.mismatchCount,0);
   assert.equal(r.rows[0].ledgerTotal,o.total);
-  assert.equal(r.rows[0].invoiceTotal,236);
+  assert.equal(r.rows[0].invoiceTotal,210);
 });
 
 test("UF-11 positive: Handle an empty ledger", async () => {
@@ -300,6 +303,36 @@ test("UF-14 negative: Reject missing and incorrect keys", async () => {
 test('GAP-1: cancellation restores physical stock', { todo: 'Inventory release changes reserved units' }, async () => {
   await cancel((await sale()).id);
   assert.equal((await get('/api/products'))[0].stock, 20);
+});
+
+test('Ticket 1: invoice and GST audit agree with checkout for reported pricing patterns', async () => {
+  const cases = [
+    { id: 1002, items: [['1006', 640, 1], ['1512', 190, 2]], coupon: 'SAVE10', discount: 102, tax: 45.9, total: 963.9 },
+    { id: 1004, items: [['1508', 1120, 2]], coupon: 'SAVE10', discount: 150, tax: 104.5, total: 2194.5 },
+    { id: 1001, items: [['0902', 140, 2], ['0713', 165, 2]], discount: 0, tax: 66.9, total: 676.9 },
+    { id: 1007, items: [['0405', 450, 2], ['1512', 190, 2]], discount: 0, tax: 127, total: 1407 },
+    { id: 1008, items: [['0902', 140, 1], ['2106', 180, 2]], discount: 0, tax: 90, total: 590 }
+  ];
+  const db = fixture();
+  db.orders = cases.map(({ id, items, ...totals }) => ({
+    id, ...totals,
+    date: '01/12/2021',
+    status: id === 1007 ? 'pending' : 'completed',
+    subtotal: items.reduce((sum, [, price, qty]) => sum + price * qty, 0),
+    items: items.map(([hsn, price, qty], index) => ({ id: index + 1, name: 'Item ' + (index + 1), hsn, price, qty }))
+  }));
+  fs.writeFileSync(dbFile, JSON.stringify(db));
+  const report = await get('/api/reports/gst-reconciliation');
+  assert.equal(report.totalChecked, cases.length);
+  for (const { id, discount, tax, total } of cases) {
+    const row = report.rows.find(entry => entry.orderId === id);
+    assert.deepEqual([row.invoiceDiscount, row.invoiceTax, row.invoiceTotal, row.matched],
+      [discount, tax, total, true], 'Order #' + id);
+    const html = await get('/orders/' + id + '/invoice');
+    assert.doesNotMatch(html, /Reconciliation Notice/);
+  }
+  assert.equal(report.mismatchCount, 0);
+  assert.equal(report.totalDelta, 0);
 });
 
 test('GAP-2: numeric string settlement reduces the outstanding balance', { todo: 'Settlement total uses string addition' }, async () => {

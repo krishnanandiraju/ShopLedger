@@ -38,7 +38,6 @@ ShopLedger is an internal point-of-sale, inventory, and Khata ledger for a retai
 | ORD-01 | The register sorts and compares day-first date strings lexically. Date ranges and ordering can be wrong across month or year boundaries. |
 | POS-02, POS-03 | The preview accepts fractional quantities and skips unknown products, while checkout parses quantities as integers, substitutes 1 for invalid or nonpositive values, and rejects unknown products. The API does not enforce the UI's payment mode or status options. |
 | KH-02 | Settlement amounts are added before numeric conversion, so numeric strings can corrupt totals and nonnumeric strings can pass the positivity check. The code does not define an overpayment policy. |
-| PRICE-02, ACC-01 | Checkout uses HSN-based tax after discount. Invoices use their own calculation, which can fall back to 18% and apply percentage coupons after tax without checkout caps. Reconciliation exposes discrepancies. The desired source of truth for historical invoices needs confirmation. |
 | AUD-01 | Export uses a hardcoded key passed in the query string. Other routes have no application-level authentication or access controls. |
 
 Run `npm test` for the API regression suite. See `userflows.md` for test coverage and known gaps.
@@ -50,3 +49,4 @@ Append a row for each requested change or enhancement. Use the ticket ID and lin
 | Date | Ticket | Change | Requirement IDs | PR |
 | --- | --- | --- | --- | --- |
 | 2026-12-05 | Support workflow setup | Added ticket triage, root-cause tracking, regression verification, and one PR per ticket to the agent playbook. | Support process | |
+| 2026-12-05 | Ticket 1 | Invoices reuse checkout pricing. GitHub Actions runs the regression suite for pull requests and pushes to Dev and main. | PRICE-02, ACC-01, ACC-02 | |
