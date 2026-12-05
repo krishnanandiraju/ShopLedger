@@ -335,15 +335,31 @@ test('Ticket 1: invoice and GST audit agree with checkout for reported pricing p
   assert.equal(report.totalDelta, 0);
 });
 
-test('GAP-2: numeric string settlement reduces the outstanding balance', { todo: 'Settlement total uses string addition' }, async () => {
-  await settle(10);
-  assert.equal((await settle('25')).customer.balance, 65);
+test('Ticket 2: a form settlement adds to the numeric total and reduces the balance', async () => {
+  const db = fixture();
+  Object.assign(db.customers[0], { openingBalance: 2432.01, totalSettled: 1200 });
+  fs.writeFileSync(dbFile, JSON.stringify(db));
+  const result = await settle('500');
+  assert.equal(result.settlement.amount, 500);
+  assert.equal(result.customer.totalSettled, 1700);
+  assert.equal(result.customer.balance, 732.01);
+  assert.equal((await get('/api/customers')).customers[0].balance, 732.01);
 });
 
-test('GAP-3: order date filters span month boundaries', { todo: 'The register compares day-first strings' }, async () => {
+test('Ticket 2: invalid settlement amounts leave the ledger unchanged', async () => {
+  for (const amount of ['NaN', 'Infinity', '   ', true, [], {}, '0.001']) {
+    await req('/api/customers/1/settle', 400, { amount });
+  }
+  const data = await get('/api/customers');
+  assert.deepEqual(data.settlements, []);
+  assert.equal(data.customers[0].balance, 100);
+});
+
+test('Ticket 2: order history and inclusive date filters span month and year boundaries', async () => {
   const db = fixture();
-  db.orders = [{ id: 1, date: '31/01/2024' }, { id: 2, date: '01/02/2024' }];
+  db.orders = [{ id: 1004, date: '30/01/2022' }, { id: 1001, date: '28/12/2021' }, { id: 1008, date: '15/03/2022' }];
   fs.writeFileSync(dbFile, JSON.stringify(db));
-  const orders = await get('/api/orders?from=2024-01-31&to=2024-02-01');
-  assert.deepEqual(orders.map(order => order.id), [2, 1]);
+  assert.deepEqual((await get('/api/orders')).map(order => order.id), [1008, 1004, 1001]);
+  const orders = await get('/api/orders?from=2021-12-28&to=30%2F01%2F2022');
+  assert.deepEqual(orders.map(order => order.id), [1004, 1001]);
 });
